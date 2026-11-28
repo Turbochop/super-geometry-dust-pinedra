@@ -14,7 +14,7 @@ A port of wermy’s OpenPandora twin-stick shooter. The MiSTer version runs on P
 
 Settings and high scores are stored in `games/pinedra/super-geometry-dust`. To update, quit the game, extract the new ZIP, and rerun the script. The installer preserves the settings and all four score tables and keeps the previous install in `games/pinedra/backups`.
 
-The installer makes a private copy of the tested Pinedra SDL2 build with a larger audio buffer. Other SDL2 builds use the audio buffer supplied by Pinedra.
+On Pinedra release 20261127 the installer makes a private copy of its SDL2 build with a larger audio buffer. Later Pinedra releases set that buffer themselves (`PND_AUDIO_MS` in `run.sh`), and the game then uses Pinedra's own SDL2, also when Pinedra is updated after the game was installed.
 
 ## Controls
 

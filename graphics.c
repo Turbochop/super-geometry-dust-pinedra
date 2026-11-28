@@ -79,6 +79,7 @@ extern void glGetBufferParameteriv(GLenum target, GLenum pname, GLint *value);
 extern void *glMapBuffer(GLenum target, GLenum access);
 extern void glPointParameterfv(GLenum pname, const GLfloat *value);
 extern void glPointSize(GLfloat size);
+extern void glGetIntegerv(GLenum pname, GLint *value);
 extern void glOrthof(GLfloat left, GLfloat right, GLfloat bottom, GLfloat top,
                      GLfloat near_z, GLfloat far_z);
 extern void glTexCoordPointer(GLint size, GLenum type, GLsizei stride, const void *data);
@@ -93,6 +94,7 @@ extern void sg_draw_name_entry_help(void);
 enum {
     GL_ONE = 1,
     GL_DST_ALPHA = 0x0304,
+    GL_ALPHA_BITS = 0x0d55,
     GL_TEXTURE_2D = 0x0de1,
     GL_POINTS = 0,
     GL_TRIANGLES = 4,
@@ -174,8 +176,17 @@ static void scale_bounds(GLfloat *first, GLfloat *last, GLfloat scale)
 PANDORA_ABI void sg_glBlendFunc(GLenum source, GLenum dest)
 {
     /* The Pandora build requests an RGB565-style target with no alpha.
-     * Its particle pass uses destination alpha to retain the background. */
-    glBlendFunc(source, dest == GL_DST_ALPHA ? GL_ONE : dest);
+     * Its particle pass uses destination alpha to retain the background.
+     * With PND_ALPHA_BITS=0 (run.sh), Pinedra driver 0.5.61 and later give
+     * the window no alpha themselves and report GL_ALPHA_BITS 0. Older
+     * drivers keep an alpha channel, so GL_DST_ALPHA becomes GL_ONE here. */
+    static int window_alpha = -1;
+    if (window_alpha < 0) {
+        GLint bits = 8;
+        glGetIntegerv(GL_ALPHA_BITS, &bits);
+        window_alpha = bits > 0;
+    }
+    glBlendFunc(source, window_alpha && dest == GL_DST_ALPHA ? GL_ONE : dest);
 }
 
 PANDORA_ABI void sg_glFrustumf(GLfloat left, GLfloat right, GLfloat bottom, GLfloat top,

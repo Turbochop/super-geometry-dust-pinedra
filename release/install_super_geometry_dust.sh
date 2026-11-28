@@ -124,6 +124,8 @@ if matches_sha256 7941be62ad0c4a97a00da896403b21e5bf34aae41bd4895d933bc9079ea782
     [ -s "$pinedra/licenses/SDL2.txt" ]; then
     python3 -B "$bundle/patch_pinedra_audio.py" "$sdl" "$new_game/lib/libSDL2-2.0.so.0"
     cp "$pinedra/licenses/SDL2.txt" "$new_game/lib/SDL2-LICENSE.txt"
+elif grep -q PND_AUDIO_MS "$sdl"; then
+    printf '%s\n' 'Your Pinedra release sets the larger audio buffer itself (PND_AUDIO_MS in run.sh).'
 else
     printf '%s\n' 'Using the standard audio buffer from your Pinedra release.'
 fi
