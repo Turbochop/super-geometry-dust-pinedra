@@ -1,0 +1,1 @@
+p_Super Geometry Dust|games/pinedra/super-geometry-dust/run.sh

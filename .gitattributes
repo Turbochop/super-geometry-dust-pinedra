@@ -1,0 +1,3 @@
+*.sh text eol=lf
+*.mgl text eol=lf
+/super-geometry-dust.txt text eol=lf
