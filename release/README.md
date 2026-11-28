@@ -7,7 +7,7 @@
 3. In MiSTer, open **Scripts → install_super_geometry_dust** and wait for the installer to finish. It extracts the game from the bundled PND, patches the executable, and prepares its music on the MiSTer. This works offline.
 4. Launch **Other → Super Geometry Dust (Pinedra)**.
 
-The installer preserves your high scores and settings on reinstall. It keeps the previous installation in `games/pinedra/backups`. The known Pinedra SDL2 build gets a private audio buffer patch. If the installed SDL2 has a different checksum, the installer uses Pinedra's stock audio library and reports that choice.
+The installer preserves your high scores and settings on reinstall. It keeps the previous installation in `games/pinedra/backups`. On Pinedra release 20261127 its SDL2 build gets a private audio buffer patch. Later Pinedra releases set the larger buffer themselves (`PND_AUDIO_MS` in `run.sh`), and the installer reports which of the two applies.
 
 ## Controls
 
