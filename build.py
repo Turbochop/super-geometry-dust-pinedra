@@ -45,7 +45,7 @@ def build(args):
         "-std=gnu11", "-O2", "-g", "-fPIC", "-Wall", "-Wextra", "-Werror",
         "-shared", f"-Wl,-soname,{SHIM}", "-Wl,-z,defs", "-Wl,--allow-shlib-undefined",
         "-I", str(args.sdl_include.resolve()),
-        str(HERE / "abi.c"), str(HERE / "graphics.c"), str(HERE / "platform.c"),
+        str(HERE / "abi.c"), str(HERE / "graphics.c"), str(HERE / "platform.c"), str(HERE / "scores.c"),
         str(driver / "libGL.so.1"), str(driver / "libSDL-1.2.so.0"),
         str(driver / "libSDL_mixer-1.2.so.0"),
         "-lm", "-ldl", "-o", str(lib / SHIM),

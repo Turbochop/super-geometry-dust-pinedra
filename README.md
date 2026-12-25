@@ -23,14 +23,22 @@ On Pinedra release 20261127 the installer makes a private copy of its SDL2 build
 | Move | Left stick | WASD |
 | Aim and fire | Right stick | IJKL |
 | Navigate menus | D-pad | Arrow keys |
-| Confirm | Bottom face button | Enter |
-| Go back | Right face button | Backspace |
+| Confirm | Pinedra OK (A) | Enter, keypad Enter or Space |
+| Go back | Pinedra Back (B) | Escape in the main menus, Backspace except when typing |
 | Pause | Start | Escape |
-| Left and right shoulder actions | L and R shoulder buttons | Q and E |
+| Left and right shoulder actions | LB and RB | Q and E |
 
-Options can assign movement or firing to the D-pad, either stick, or the face buttons. When assigned to gameplay, the face buttons act as directions by position, with the top button as up.
+Options can assign movement or firing to the D-pad, either stick, or the face buttons. On an Xbox pad, **Y** points up, **B** right, **A** down and **X** left. Hold two adjacent buttons for a diagonal. With the default right-stick firing option, you can also fire with the face buttons while the stick is centered.
 
-When you earn a high score, use Up and Down to change the highlighted character in place. Right adds it and Left erases the last character. Use the bottom face button to save or the right face button to cancel. You can enter up to 13 characters.
+### High scores
+
+The prompts use Xbox letters for Pinedra's mapped buttons. Menus and dialogs follow the same A and B actions as Pinedra Collection, including when paused. On the name screen, the gold triangle points to the letter you are choosing. Use D-pad Up or Down to change it, Right to add it, and Left to erase. You can also type a name and use Backspace to erase. Names have a 13-character limit.
+
+Press **A** to save or **B** to ask whether to discard the entry. **No** keeps the name and current letter. **Yes** restores the previous scores, clears the name, and returns to mode selection with the menu music.
+
+On High Scores, change modes with **LB/RB**. Press **X** to restore the displayed mode's original starter scores or **Y** to restore all four modes. The keyboard shortcuts are Q/E, X and Y.
+
+Every confirmation starts on **No**. Select Yes with Left or Up, then press **A** to confirm. **B** dismisses the prompt. Keyboard controls are arrows, Enter and Escape.
 
 ## Game modes
 

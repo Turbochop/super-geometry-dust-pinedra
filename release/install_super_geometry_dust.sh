@@ -110,7 +110,7 @@ printf '%s\n' 'Extracting the original Pandora PND.'
 python3 -B "$bundle/extract_pnd.py" "$bundle/supergeometrydust.pnd" "$new_game"
 python3 -B "$bundle/patch_game.py" "$new_game/SuperGeometryDust" "$new_game/SuperGeometryDust-pinedra"
 rm "$new_game/SuperGeometryDust"
-matches_sha256 05c2baa04a8af17d0acf33ff23793baccb9b8fe6be23429bcafadee91e8f890b \
+matches_sha256 80c4179ae7b27b8e3818751f1868a4119c07b9fe3ac8e7890fd37798c068f452 \
     "$new_game/SuperGeometryDust-pinedra" || fail 'The generated game executable failed verification.'
 
 cp "$bundle/run.sh" "$new_game/run.sh"

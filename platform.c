@@ -9,6 +9,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#include "scores.h"
 
 enum {
     GAME_WIDTH = 800,
@@ -17,12 +18,6 @@ enum {
     OUTPUT_HEIGHT = 480,
     GAME_ADDRESS = 0xc50d8,
     MENU_ADDRESS = 0xe1364,
-    SCORE_ENTRY_MENU = 4,
-    SCORE_NAME_CAPACITY = 13,
-    GAME_STRING_SIZE = 0x5a818,
-    GAME_STRING_APPEND = 0x5c1f0,
-    GAME_STRING_ERASE = 0x5bb84,
-    GAME_PRINT_TEXT = 0xed90,
     KEY_PRESS = 2,
     KEY_RELEASE = 3,
     EGL_SUCCESS_CODE = 0x3000,
@@ -65,13 +60,6 @@ typedef struct {
     int32_t gameplay_mode;
 } PandoraGameState;
 
-typedef struct {
-    unsigned char unused[0x110];
-    int32_t selection, mode;
-    unsigned char entry_data[0x1d0 - 0x118];
-    char *current_entry;
-} PandoraMenuState;
-
 _Static_assert(offsetof(PandoraScreen, root) == 8 && sizeof(PandoraScreen) == 80, "Pandora screen ABI");
 #if UINTPTR_MAX == UINT32_MAX
 _Static_assert(offsetof(PandoraDisplay, screens) == 0x8c, "Pandora display ABI");
@@ -80,8 +68,6 @@ _Static_assert(offsetof(PandoraKeyEvent, code) == 0x34 && sizeof(PandoraKeyEvent
 _Static_assert(offsetof(PandoraController, start) == 26 && sizeof(PandoraController) == 28, "Pandora controller ABI");
 _Static_assert(offsetof(PandoraGameState, mode) == 44, "Pandora game state ABI");
 _Static_assert(offsetof(PandoraGameState, gameplay_mode) == 0x1c1b8, "Pandora game type ABI");
-_Static_assert(offsetof(PandoraMenuState, mode) == 0x114, "Pandora menu ABI");
-_Static_assert(offsetof(PandoraMenuState, current_entry) == 0x1d0, "Pandora name editor ABI");
 
 static PandoraScreen screen = { .root = 1 };
 static PandoraDisplay display = { .screen_count = 1, .screens = &screen };
@@ -90,7 +76,6 @@ static volatile PandoraMenuState *menu;
 static SDL_Window *window;
 static SDL_GLContext context;
 static SDL_GameController *pad;
-static int pad_uses_mister_layout;
 static int video_ready;
 static int startup_synchronized;
 static int egl_error = EGL_SUCCESS_CODE;
@@ -100,13 +85,6 @@ static struct {
     uint8_t type, code;
 } key_events[64];
 static unsigned key_head, key_count;
-
-static const char name_characters[] = "abcdefghijklmnopqrstuvwxyz0123456789";
-static struct {
-    int active, character;
-    unsigned buttons;
-    Uint32 repeat_at;
-} name_entry;
 
 static struct {
     int enabled, requested_mode;
@@ -227,7 +205,6 @@ static void close_controller(void)
         sdl.SDL_GameControllerClose(pad);
         pad = NULL;
     }
-    pad_uses_mister_layout = 0;
 }
 
 static void open_controller(void)
@@ -240,10 +217,8 @@ static void open_controller(void)
         const char *name = sdl.SDL_JoystickNameForIndex(device);
         if (name && strcmp(name, "MiSTer gamepad") == 0 && sdl.SDL_IsGameController(device)) {
             pad = sdl.SDL_GameControllerOpen(device);
-            if (pad) {
-                pad_uses_mister_layout = 1;
+            if (pad)
                 return;
-            }
         }
     }
     for (int device = 0; device < sdl.SDL_NumJoysticks(); ++device) {
@@ -275,92 +250,30 @@ static int button(SDL_GameControllerButton which)
     return pad && sdl.SDL_GameControllerGetButton(pad, which);
 }
 
-enum {
-    NAME_PREVIOUS = 1,
-    NAME_NEXT = 2,
-    NAME_ERASE = 4,
-    NAME_ADD = 8,
-    NAME_REPEAT_DELAY = 330,
-    NAME_REPEAT_INTERVAL = 90
-};
-
-static int name_entry_visible(void)
+void sg_draw_score_help(void)
 {
-    return game->mode == 0 && menu->mode == SCORE_ENTRY_MENU;
+    if (game->mode == 0)
+        sg_score_draw(menu);
 }
 
-static int name_direction(unsigned buttons)
+static void score_controls(PandoraController *input)
 {
-    return !!(buttons & NAME_NEXT) - !!(buttons & NAME_PREVIOUS);
-}
-
-static unsigned current_name_length(void)
-{
-    return ((unsigned (*)(const void *))GAME_STRING_SIZE)((const void *)&menu->current_entry);
-}
-
-static void update_controller_name(int leaving)
-{
-    if (!name_entry_visible()) {
-        name_entry.active = 0;
+    if (game->mode != 0)
         return;
+    /* X and Y are text while typing. They are shortcuts only on the score list. */
+    int list = menu->mode == SCORE_LIST;
+    unsigned actions = input->up * SCORE_UP | input->down * SCORE_DOWN |
+                       input->left * SCORE_LEFT | input->right * SCORE_RIGHT |
+                       input->x * SCORE_ACCEPT | input->b * SCORE_BACK |
+                       (input->a || (list && keys[SDL_SCANCODE_X])) * SCORE_RESET_MODE |
+                       (input->y || (list && keys[SDL_SCANCODE_Y])) * SCORE_RESET_ALL;
+    if (sg_score_input(menu, actions, sdl.SDL_GetTicks())) {
+        /* menuPollInput also reads last frame's X11 keys directly. Block
+         * both paths until release so Enter cannot save behind a dialog. */
+        *input = (PandoraController){0};
+        memset(menu->keyboard + 10, 0, 49 * sizeof(*menu->keyboard));
+        key_count = key_head = 0;
     }
-    const unsigned buttons =
-        button(SDL_CONTROLLER_BUTTON_DPAD_UP) * NAME_NEXT |
-        button(SDL_CONTROLLER_BUTTON_DPAD_DOWN) * NAME_PREVIOUS |
-        button(SDL_CONTROLLER_BUTTON_DPAD_LEFT) * NAME_ERASE |
-        button(SDL_CONTROLLER_BUTTON_DPAD_RIGHT) * NAME_ADD;
-    const Uint32 now = sdl.SDL_GetTicks();
-    if (!name_entry.active) {
-        name_entry.active = 1;
-        name_entry.character = 0;
-        name_entry.buttons = buttons;
-        name_entry.repeat_at = now + NAME_REPEAT_DELAY;
-        return;
-    }
-    const unsigned pressed = buttons & ~name_entry.buttons;
-    const int direction = name_direction(buttons);
-    const int changed = direction != name_direction(name_entry.buttons);
-    name_entry.buttons = buttons;
-    if (leaving)
-        return;
-
-    if (direction && (changed || SDL_TICKS_PASSED(now, name_entry.repeat_at))) {
-        const int count = sizeof(name_characters) - 1;
-        name_entry.character = (name_entry.character + direction + count) % count;
-        name_entry.repeat_at = now + (changed ? NAME_REPEAT_DELAY : NAME_REPEAT_INTERVAL);
-    }
-    if (pressed & (NAME_ADD | NAME_ERASE)) {
-        /* The original string methods keep allocation, length and copy-on-write
-           behavior compatible with the game's own keyboard editor and writer. */
-        void *entry = (void *)&menu->current_entry;
-        const unsigned length = current_name_length();
-        if ((pressed & NAME_ADD) && length < SCORE_NAME_CAPACITY)
-            ((void *(*)(void *, unsigned, char))GAME_STRING_APPEND)(
-                entry, 1, name_characters[name_entry.character]);
-        else if ((pressed & NAME_ERASE) && length)
-            ((void *(*)(void *, unsigned, unsigned))GAME_STRING_ERASE)(entry, length - 1, 1);
-    }
-}
-
-void sg_draw_name_entry_help(void)
-{
-    if (!name_entry_visible())
-        return;
-    /* This original variadic renderer receives floats in base AAPCS registers. */
-    void (*print)(float, float, const char *, ...) = (void (*)(float, float, const char *, ...))GAME_PRINT_TEXT;
-    const unsigned length = current_name_length();
-    if (length < SCORE_NAME_CAPACITY) {
-        /* Each glyph advances 16 pixels in the original logical coordinates. */
-        extern void glColor4f(float red, float green, float blue, float alpha);
-        const int selected = name_entry.active ? name_entry.character : 0;
-        glColor4f(1.0f, 0.75f, 0.25f, 1.0f);
-        print(16.0f * length, 192.0f, "%c", name_characters[selected]);
-        glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
-    }
-    print(0.0f, 240.0f, "D-pad Up/Down: pick");
-    print(0.0f, 272.0f, "D-pad Right: add   Left: erase");
-    print(0.0f, 304.0f, "Bottom face: save  Right face: cancel");
 }
 
 static void setup_controls(void)
@@ -373,36 +286,32 @@ static void get_input(PandoraController *input)
     pump_events();
     open_controller();
 
-    /* Pinedra's virtual pad uses MiSTer's SNES labels. SDL's fallback
-       reports Xbox-style positions. Pandora's X is bottom and B is right. */
-    const SDL_GameControllerButton face_left =
-        pad_uses_mister_layout ? SDL_CONTROLLER_BUTTON_Y : SDL_CONTROLLER_BUTTON_X;
-    const SDL_GameControllerButton face_right =
-        pad_uses_mister_layout ? SDL_CONTROLLER_BUTTON_A : SDL_CONTROLLER_BUTTON_B;
-    const SDL_GameControllerButton face_bottom =
-        pad_uses_mister_layout ? SDL_CONTROLLER_BUTTON_B : SDL_CONTROLLER_BUTTON_A;
-    const SDL_GameControllerButton face_top =
-        pad_uses_mister_layout ? SDL_CONTROLLER_BUTTON_X : SDL_CONTROLLER_BUTTON_Y;
+    /* Both Pinedra's virtual pad and direct SDL pads supply Xbox button
+       names. Pandora reads A/B/X/Y as left/right/down/up respectively.
+       Its menus also use X for OK and B for Back. */
+    const int front_end = game->mode == 0;
+    const int in_menu = front_end || game->paused || game->unpausing;
 
     *input = (PandoraController){
         .left_x = axis(SDL_CONTROLLER_AXIS_LEFTX, keys[SDL_SCANCODE_A], keys[SDL_SCANCODE_D]),
         .left_y = axis(SDL_CONTROLLER_AXIS_LEFTY, keys[SDL_SCANCODE_W], keys[SDL_SCANCODE_S]),
         .right_x = axis(SDL_CONTROLLER_AXIS_RIGHTX, keys[SDL_SCANCODE_J], keys[SDL_SCANCODE_L]),
         .right_y = axis(SDL_CONTROLLER_AXIS_RIGHTY, keys[SDL_SCANCODE_I], keys[SDL_SCANCODE_K]),
-        .a = button(face_left),
-        .b = button(face_right) ||
+        .a = button(SDL_CONTROLLER_BUTTON_X),
+        .b = button(SDL_CONTROLLER_BUTTON_B) || (front_end && keys[SDL_SCANCODE_ESCAPE]) ||
              (menu->mode != SCORE_ENTRY_MENU && keys[SDL_SCANCODE_BACKSPACE]),
-        .x = button(face_bottom) || keys[SDL_SCANCODE_RETURN],
-        .y = button(face_top),
+        .x = button(SDL_CONTROLLER_BUTTON_A) || keys[SDL_SCANCODE_RETURN] ||
+             (in_menu && (keys[SDL_SCANCODE_KP_ENTER] || keys[SDL_SCANCODE_SPACE])),
+        .y = button(SDL_CONTROLLER_BUTTON_Y),
         .up = button(SDL_CONTROLLER_BUTTON_DPAD_UP) || keys[SDL_SCANCODE_UP],
         .down = button(SDL_CONTROLLER_BUTTON_DPAD_DOWN) || keys[SDL_SCANCODE_DOWN],
         .left = button(SDL_CONTROLLER_BUTTON_DPAD_LEFT) || keys[SDL_SCANCODE_LEFT],
         .right = button(SDL_CONTROLLER_BUTTON_DPAD_RIGHT) || keys[SDL_SCANCODE_RIGHT],
         .l = button(SDL_CONTROLLER_BUTTON_LEFTSHOULDER) || keys[SDL_SCANCODE_Q],
         .r = button(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) || keys[SDL_SCANCODE_E],
-        .start = button(SDL_CONTROLLER_BUTTON_START) || keys[SDL_SCANCODE_ESCAPE]
+        .start = button(SDL_CONTROLLER_BUTTON_START) || (!front_end && keys[SDL_SCANCODE_ESCAPE])
     };
-    update_controller_name(input->x || input->b);
+    score_controls(input);
 
     if (!smoke.enabled || !smoke.frames)
         return;

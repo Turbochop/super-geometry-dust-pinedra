@@ -11,9 +11,13 @@ The installer preserves your high scores and settings on reinstall. It keeps the
 
 ## Controls
 
-Use the left stick to move and the right stick to aim and fire by default. Use the D-pad to navigate menus, the bottom face button to confirm, the right face button to go back, and Start to pause. Options can assign movement or firing to the four face buttons by position.
+Use the left stick to move and the right stick to aim and fire by default. Use the D-pad to navigate menus and Start to pause. Menus and dialogs follow Pinedra Collection's **A** for OK and **B** for Back, including when paused.
 
-For high-score names, use D-pad Up or Down to change the highlighted character, Right to add it, and Left to erase the last character. Confirm with the bottom face button.
+To fire with the face buttons, center the right stick or select face buttons for firing in Options. **Y** fires up, **B** right, **A** down and **X** left. Hold two adjacent buttons to fire diagonally. The same directions apply if you assign the face buttons to movement.
+
+Prompts use Xbox letters for Pinedra's mapped buttons. At name entry, the gold triangle marks the current letter. Use D-pad Up or Down to change it, Right to add it, and Left to erase. Press **A** to save or **B** to discard the entry after confirmation.
+
+On High Scores, switch categories with **LB/RB**. **X** restores the displayed category's starter scores and **Y** restores all four categories. Every confirmation starts on **No**. Move Left or Up to select Yes and press **A** to confirm. **B** goes back without making changes.
 
 ## Credits and sources
 

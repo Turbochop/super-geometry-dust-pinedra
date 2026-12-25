@@ -5,6 +5,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include "scores.h"
 
 typedef unsigned int GLenum;
 typedef unsigned int GLuint;
@@ -72,6 +73,7 @@ extern void glDisableClientState(GLenum array);
 extern void glDrawArrays(GLenum mode, GLint first, GLsizei count);
 extern void glDrawElements(GLenum mode, GLsizei count, GLenum type, const void *indices);
 extern void glEnable(GLenum cap);
+extern unsigned char glIsEnabled(GLenum cap);
 extern void glEnableClientState(GLenum array);
 extern void glFrustumf(GLfloat left, GLfloat right, GLfloat bottom, GLfloat top,
                        GLfloat near_z, GLfloat far_z);
@@ -89,7 +91,7 @@ extern unsigned char glUnmapBuffer(GLenum target);
 extern void glVertexPointer(GLint size, GLenum type, GLsizei stride, const void *data);
 extern void glViewport(GLint x, GLint y, GLsizei width, GLsizei height);
 extern void sg_platform_viewport(int *width, int *height);
-extern void sg_draw_name_entry_help(void);
+extern void sg_draw_score_help(void);
 
 enum {
     GL_ONE = 1,
@@ -98,6 +100,8 @@ enum {
     GL_TEXTURE_2D = 0x0de1,
     GL_POINTS = 0,
     GL_TRIANGLES = 4,
+    GL_TRIANGLE_FAN = 6,
+    GL_BLEND = 0x0be2,
     GL_UNSIGNED_BYTE = 0x1401,
     GL_UNSIGNED_SHORT = 0x1403,
     GL_FLOAT = 0x1406,
@@ -308,11 +312,52 @@ PANDORA_ABI void sg_glDisable(GLenum cap)
 {
     if (cap == GL_TEXTURE_2D &&
         (uintptr_t)__builtin_extract_return_addr(__builtin_return_address(0)) == GAME_MENU_TEXTURE_DISABLE_RETURN)
-        sg_draw_name_entry_help();
+        sg_draw_score_help();
     if (cap == GL_POINT_SPRITE_OES)
         point_sprites = false;
     else
         glDisable(cap);
+}
+
+/* Solid marks in the same 800x480 coordinates as the original menu font.
+ * Its text pass has a texture and UVs enabled and uses additive blending. */
+static void menu_shape(const GLfloat *vertices, int count, float x, float y)
+{
+    int blend = glIsEnabled(GL_BLEND);
+    if (blend)
+        glDisable(GL_BLEND);
+    glDisable(GL_TEXTURE_2D);
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    glPushMatrix();
+    glLoadIdentity();
+    glTranslatef(x, y, -1.0f);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glVertexPointer(2, GL_FLOAT, 0, vertices);
+    glDrawArrays(GL_TRIANGLE_FAN, 0, count);
+    glBindBuffer(GL_ARRAY_BUFFER, positions.buffer);
+    glVertexPointer(positions.size, positions.type, positions.stride, positions.pointer);
+    glBindBuffer(GL_ARRAY_BUFFER, array_buffer);
+    glPopMatrix();
+    glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+    glEnable(GL_TEXTURE_2D);
+    if (blend)
+        glEnable(GL_BLEND);
+}
+
+void sg_score_pointer(float center_x, float top)
+{
+    static const GLfloat triangle[] = {-8, 0, 0, 9, 8, 0};
+    menu_shape(triangle, 3, center_x, top);
+}
+
+void sg_button_disc(float center_x, float center_y)
+{
+    static const GLfloat disc[] = {
+        17,0,  16,-6.5f,  12,-12,   6.5f,-16,  0,-17, -6.5f,-16, -12,-12, -16,-6.5f,
+       -17,0, -16, 6.5f, -12, 12,  -6.5f, 16,  0, 17,  6.5f, 16,  12, 12,  16, 6.5f
+    };
+    glColor4f(0.19f, 0.24f, 0.31f, 1.0f);
+    menu_shape(disc, 16, center_x, center_y);
 }
 
 PANDORA_ABI void sg_glTexEnvi(GLenum target, GLenum pname, GLint value)

@@ -48,11 +48,11 @@ def read_string(table, offset):
     return table[offset:table.index(0, offset)].decode("ascii")
 
 
-def patch_option_labels(data, text, rodata, address):
+def patch_menu_labels(data, text, rodata, address):
     def replace_word(instruction, before, after):
         offset = text[4] + instruction - text[3]
         if struct.unpack_from("<I", data, offset)[0] != before:
-            raise ValueError(f"unexpected Options instruction at 0x{instruction:x}")
+            raise ValueError(f"unexpected menu instruction at 0x{instruction:x}")
         struct.pack_into("<I", data, offset, after)
 
     def move_immediate(opcode, value):
@@ -78,6 +78,9 @@ def patch_option_labels(data, text, rodata, address):
     replace_word(0x21210, 0x21260, 0x211C0)  # Firing left uses width 19.
     replace_word(0x21214, 0x211F0, 0x21260)  # Firing right uses the freed return case.
     replace_word(0x21260, 0xe3a00011, 0xe3a00014)  # Firing right uses width 20.
+    # Move the entire name from y=192 to 208 so the pointer clears the
+    # descender in "your". Keep NAME_Y in scores.c aligned with this.
+    replace_word(0x21d9c, 0xe3441340, 0xe3441350)
     return labels
 
 
@@ -131,6 +134,10 @@ def patch(original):
     if digest != ORIGINAL_SHA256:
         raise ValueError(f"unexpected executable SHA-256 {digest}")
     data = bytearray(original)
+    previous = b"Press L/R triggers to change modes\0"
+    if data.count(previous) != 1:
+        raise ValueError("unexpected score list controls")
+    data = data.replace(previous, b" Press LB/RB to change game modes".ljust(len(previous), b"\0"))
     _, _, _, _, _, phoff, shoff, _, _, phsize, phnum, shsize, shnum, shnames = (
         struct.unpack_from("<16sHHIIIIIHHHHHH", data)
     )
@@ -179,8 +186,8 @@ def patch(original):
     shim_name = append_name(SHIM)
     interp_offset = segment_offset + len(names)
     interp_vaddr = segment_vaddr + len(names)
-    labels = patch_option_labels(data, sections[".text"][1], sections[".rodata"][1],
-                                 interp_vaddr + len(INTERPRETER))
+    labels = patch_menu_labels(data, sections[".text"][1], sections[".rodata"][1],
+                               interp_vaddr + len(INTERPRETER))
     segment_size = len(names) + len(INTERPRETER) + len(labels)
     data.extend(bytes(segment_offset - len(data)))
     data.extend(names)
