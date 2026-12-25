@@ -1,13 +1,11 @@
 #!/bin/sh
 set -eu
 
-# SGD_FAT is used to test installation against an isolated SD card layout.
+# Collection passes the SD root and its chosen game folder separately.
 fat=$(CDPATH= cd "${SGD_FAT:-/media/fat}" && pwd -P)
 script_dir=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 bundle=$script_dir/sgd-pinedra
 pinedra=$fat/pinedra
-games=$fat/games/pinedra
-game=$games/super-geometry-dust
 entries=$pinedra/cores.d
 other=$fat/_Other
 entry=$entries/super-geometry-dust.txt
@@ -25,8 +23,13 @@ matches_sha256() {
 assert_game_closed() {
     for proc in /proc/[0-9]*/exe; do
         running=$(readlink "$proc" 2>/dev/null) || continue
-        [ "$running" != "$game/SuperGeometryDust-pinedra" ] ||
-            fail 'Quit Super Geometry Dust and run setup again.'
+        case $running in
+            */SuperGeometryDust-pinedra)
+                if [ "$running" = "$game/SuperGeometryDust-pinedra" ] ||
+                    [ "$(readlink "${proc%/exe}/cwd" 2>/dev/null)" = "$game" ]; then
+                    fail 'Quit Super Geometry Dust and run setup again.'
+                fi ;;
+        esac
     done
 }
 
@@ -47,13 +50,14 @@ esac
 for command in python3 sha256sum; do
     command -v "$command" >/dev/null 2>&1 || fail "MiSTer Linux is missing $command."
 done
-for file in supergeometrydust.pnd extract_pnd.py patch_game.py convert_music.py \
+for file in supergeometrydust.pnd extract_pnd.py patch_game.py convert_music.py storage.py \
     patch_pinedra_audio.py run.sh super-geometry-dust.txt 'Super Geometry Dust (Pinedra).mgl' \
     lib/libsgd-pinedra.so lib/libpng12.so.0 lib/libpng12-LICENSE.txt; do
     [ -s "$bundle/$file" ] || fail "Extract the full ZIP to the SD card. Missing Scripts/sgd-pinedra/$file."
 done
+game=$(SGD_FAT="$fat" python3 -B "$bundle/storage.py" --path)
+games=${game%/*}
 assert_game_closed
-
 mkdir -p "$games" "$entries" "$other"
 lock=$games/.sgd-install.lock
 mkdir "$lock" 2>/dev/null || fail "Setup is already running or $lock could not be created."
@@ -170,5 +174,6 @@ mv -f "$shortcut_stage" "$shortcut"
 installed=1
 
 sync
-printf '\n%s\n' 'Installed. Open Other > Super Geometry Dust (Pinedra) to play.'
+printf '\nInstalled in %s.\n' "$game"
+printf '%s\n' 'Open Other > Super Geometry Dust (Pinedra) to play.'
 [ ! -d "$backup" ] || printf 'Previous installation saved in %s.\n' "$backup"

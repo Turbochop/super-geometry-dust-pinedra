@@ -9,11 +9,19 @@
 
 The installer preserves your high scores and settings on reinstall. It keeps the previous installation in `games/pinedra/backups`. On Pinedra release 20261127 its SDL2 build gets a private audio buffer patch. Later Pinedra releases set the larger buffer themselves (`PND_AUDIO_MS` in `run.sh`), and the installer reports which of the two applies.
 
+## Move or uninstall
+
+Quit the game first. Run **Scripts → uninstall_super_geometry_dust** to remove the game and its original shortcuts. The prompt starts on **No**. This keeps your scores, game settings, controller mappings, backups and other personal files. Reinstall on the same drive to use your scores again. The script also works with the November 2026 release.
+
+If your version of Pinedra Collection offers **Move** and **Delete** in this game's Settings, Move takes the entire game folder to another drive. **Delete erases the whole game folder, including high scores and in-game settings.** Use the script above to keep them.
+
+The installer stays in `Scripts` for reuse. To remove the setup files too, remove only `install_super_geometry_dust.sh`, `uninstall_super_geometry_dust.sh` and the `sgd-pinedra` folder from `Scripts`.
+
 ## Controls
 
 Use the left stick to move and the right stick to aim and fire by default. Use the D-pad to navigate menus and Start to pause. Menus and dialogs follow Pinedra Collection's **A** for OK and **B** for Back, including when paused.
 
-To fire with the face buttons, center the right stick or select face buttons for firing in Options. **Y** fires up, **B** right, **A** down and **X** left. Hold two adjacent buttons to fire diagonally. The same directions apply if you assign the face buttons to movement.
+To fire with the face buttons, center the right stick or select face buttons for firing in Options. **Y** fires up, **B** right, **A** down and **X** left. Hold two adjacent buttons to fire diagonally. The same directions apply if you assign the face buttons to movement. On an SNES-style controller, use the game's MiSTer mapping to assign the buttons by position.
 
 Prompts use Xbox letters for Pinedra's mapped buttons. At name entry, the gold triangle marks the current letter. Use D-pad Up or Down to change it, Right to add it, and Left to erase. Press **A** to save or **B** to discard the entry after confirmation.
 

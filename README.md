@@ -12,9 +12,16 @@ A port of wermy’s OpenPandora twin-stick shooter. The MiSTer version runs on P
 4. On MiSTer, run **Scripts → install_super_geometry_dust**. The installer extracts the game, patches the executable, and converts its three MP3 tracks on the MiSTer.
 5. Open **Other → Super Geometry Dust (Pinedra)**.
 
-Settings and high scores are stored in `games/pinedra/super-geometry-dust`. To update, quit the game, extract the new ZIP, and rerun the script. The installer preserves the settings and all four score tables and keeps the previous install in `games/pinedra/backups`.
+Settings and high scores are stored in `games/pinedra/super-geometry-dust` on the game's drive. To update, quit the game, extract the new ZIP, and rerun the script. The installer preserves the settings and all four score tables and keeps the previous install in `games/pinedra/backups` on that drive.
 
 On Pinedra release 20261127 the installer makes a private copy of its SDL2 build with a larger audio buffer. Later Pinedra releases set that buffer themselves (`PND_AUDIO_MS` in `run.sh`), and the game then uses Pinedra's own SDL2, also when Pinedra is updated after the game was installed.
+
+## Move or uninstall
+
+- **Keep your scores.** Quit the game and run **Scripts → uninstall_super_geometry_dust**. The prompt defaults to No. Confirm to remove the game and its original shortcuts. Your settings, scores, controller maps, other personal files and backups stay in place. Reinstall to use your scores again. The [standalone uninstaller](https://github.com/Turbochop/super-geometry-dust-pinedra/releases/latest/download/uninstall_super_geometry_dust.sh) also works with the 20261128 release. Save it in the SD card's `Scripts` folder.
+- **Move or delete the entire game folder.** In versions of Pinedra Collection that offer these controls for this game, open its Settings and select the files row. **Move** takes your scores and settings with the game. **Delete** removes the whole game folder, including its scores and settings, after confirmation. The ZIP alone cannot add these controls to older versions of Collection.
+
+The offline installer and its data folder remain in `Scripts` for reuse. If you no longer need them, you can remove `install_super_geometry_dust.sh`, `uninstall_super_geometry_dust.sh` and `sgd-pinedra` from that folder.
 
 ## Controls
 
@@ -32,7 +39,9 @@ Options can assign movement or firing to the D-pad, either stick, or the face bu
 
 ### High scores
 
-The prompts use Xbox letters for Pinedra's mapped buttons. Menus and dialogs follow the same A and B actions as Pinedra Collection, including when paused. On the name screen, the gold triangle points to the letter you are choosing. Use D-pad Up or Down to change it, Right to add it, and Left to erase. You can also type a name and use Backspace to erase. Names have a 13-character limit.
+The prompts use Xbox letters for Pinedra's mapped buttons. Menus and dialogs follow the same A and B actions as Pinedra Collection, including when paused. On a pad with SNES lettering, use the game's own MiSTer button mapping to assign A to the bottom, B to the right, X to the left and Y to the top for directional firing.
+
+On the name screen, the gold triangle points to the letter you are choosing. Use D-pad Up or Down to change it, Right to add it, and Left to erase. You can also type a name and use Backspace to erase. Names have a 13-character limit.
 
 Press **A** to save or **B** to ask whether to discard the entry. **No** keeps the name and current letter. **Yes** restores the previous scores, clears the name, and returns to mode selection with the menu music.
 
